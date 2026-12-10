@@ -17,7 +17,9 @@ namespace vatSysLauncher.Controllers
         private static readonly ProfilesView ProfilesView = new();
         private static readonly UpdaterView UpdaterView = new();
         private static readonly PluginsView PluginsView = new();
-        public static readonly HttpClient HttpClient = new();
+        // used only for small metadata requests (version, profiles, plugins) - keep the timeout short
+        // so an unreachable server can't hold up startup for minutes (downloads use Utility's own client)
+        public static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
         public static Setting Settings = null;
         public static List<string> Changes = [];
         public static List<ProfileOption> ProfileOptions = [];
@@ -111,6 +113,31 @@ namespace vatSysLauncher.Controllers
                 MainViewModel.UpdatesText = $"{Changes.Count} {updateText} to be installed.";
             }
         }
+
+        // warnings shown on the Home screen, keyed by source so each check can replace or clear its own
+        private static readonly SortedDictionary<string, string> Warnings = [];
+
+        public static void SetWarning(string source, string message)
+        {
+            if (string.IsNullOrWhiteSpace(message)) Warnings.Remove(source);
+            else Warnings[source] = message;
+
+            MainViewModel.WarningText = string.Join(Environment.NewLine, Warnings.Values);
+        }
+
+        public static void ClearWarning(string source) => SetWarning(source, null);
+
+        // short, user-facing description of why a request failed
+        public static string Describe(Exception ex) => ex switch
+        {
+            TaskCanceledException => "timed out",
+            HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError } => "server not found - check your internet connection",
+            HttpRequestException { HttpRequestError: HttpRequestError.ConnectionError } => "could not connect",
+            HttpRequestException { HttpRequestError: HttpRequestError.SecureConnectionError } => "secure connection failed",
+            HttpRequestException hre => hre.Message,
+            Newtonsoft.Json.JsonException => "server sent an unexpected response",
+            _ => ex.Message
+        };
 
         public static async Task CheckForRestart()
         {

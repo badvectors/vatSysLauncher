@@ -15,6 +15,7 @@ namespace vatSysLauncher.ViewModels
         private Visibility _launchButton;
         private Visibility _updatesAvailable;
         private string _updatesText;
+        private string _warningText;
 
         public string Version => $"Version {Utility.GetFileVersion()}";
         public bool ButtonsEnabled
@@ -77,6 +78,20 @@ namespace vatSysLauncher.ViewModels
                 }
             }
         }
+        public string WarningText
+        {
+            get { return _warningText; }
+            set
+            {
+                if (_warningText != value)
+                {
+                    _warningText = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(WarningVisible));
+                }
+            }
+        }
+        public Visibility WarningVisible => string.IsNullOrEmpty(_warningText) ? Visibility.Collapsed : Visibility.Visible;
 
         // Current view
 
@@ -184,6 +199,7 @@ namespace vatSysLauncher.ViewModels
         // Updater
 
         private string _updaterLog;
+        private string _updaterStatus = Updater.RunningStatus;
 
         public string UpdaterLog
         {
@@ -193,6 +209,18 @@ namespace vatSysLauncher.ViewModels
                 if (_updaterLog != value)
                 {
                     _updaterLog = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+        public string UpdaterStatus
+        {
+            get { return _updaterStatus; }
+            set
+            {
+                if (_updaterStatus != value)
+                {
+                    _updaterStatus = value;
                     OnPropertyChanged();
                 }
             }

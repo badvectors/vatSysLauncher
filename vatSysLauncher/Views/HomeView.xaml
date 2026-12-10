@@ -7,6 +7,7 @@
     <Canvas>
         <TextBlock x:Name="WaitTextBlock" Visibility="{Binding WaitText}" Canvas.Left="125" TextWrapping="Wrap" Text="Checking for updates..." Canvas.Top="185" Width="387" VerticalAlignment="Top" HorizontalAlignment="Center" TextAlignment="Center" FontWeight="Bold" FontSize="20" FontFamily="Terminus (TTF)"/>
         <Button x:Name="LaunchButton" Visibility="{Binding LaunchButton}" Content="Launch vatSys" Height="43" Width="600" Canvas.Left="10" Canvas.Top="175" Click="VatSysLaunchButton_Click" HorizontalAlignment="Left" VerticalAlignment="Center" Background="#FFA2ED81" FontWeight="Bold" FontSize="16"  FontFamily="Terminus (TTF)" />
+        <TextBlock x:Name="WarningTextBlock" Canvas.Left="10" Canvas.Top="260" Width="600" TextWrapping="Wrap" TextAlignment="Center" Text="{Binding WarningText}" Visibility="{Binding WarningVisible}" Foreground="#FFC0392B" FontFamily="Terminus (TTF)"/>
         <TextBlock x:Name="UpdateText" Canvas.Left="455" TextWrapping="Wrap" Text="{Binding UpdatesText}" TextAlignment="Right" Canvas.Top="225" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="{Binding UpdatesAvailable}"  FontFamily="Terminus (TTF)"/>
     </Canvas>
 </UserControl>

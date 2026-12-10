@@ -7,6 +7,6 @@
     <Canvas>
         <TextBlock Canvas.Left="10" TextWrapping="Wrap" Text="Updater" Canvas.Top="10" Width="387" TextAlignment="Left" FontWeight="Bold" FontSize="20"/>
         <TextBox x:Name="UpdaterLog" ScrollViewer.VerticalScrollBarVisibility="Visible" Canvas.Left="10" TextWrapping="WrapWithOverflow" Text="{Binding UpdaterLog, Mode=OneWay}" Canvas.Top="69" Height="327" Width="600" HorizontalAlignment="Center" VerticalAlignment="Top" FontSize="13" FontFamily="Terminus (TTF)" TextChanged="UpdaterLog_TextChanged"/>
-        <TextBlock Canvas.Left="10" TextWrapping="Wrap" Text="Processing updates, please wait ..." Canvas.Top="48" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="13" FontFamily="Terminus (TTF)"/>
+        <TextBlock Canvas.Left="10" TextWrapping="Wrap" Text="{Binding UpdaterStatus}" Canvas.Top="48" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="13" FontFamily="Terminus (TTF)"/>
     </Canvas>
 </UserControl>

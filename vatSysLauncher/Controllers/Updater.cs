@@ -9,6 +9,9 @@ namespace vatSysLauncher.Controllers
     {
         private static List<string> CurrentCommands = [];
 
+        public const string RunningStatus = "Processing updates, please wait ...";
+        public const string FailedStatus = "Update failed. See the log below for details.";
+
         public static List<string> GetCurrentCommands() => CurrentCommands;
 
         /// <summary>
@@ -45,6 +48,7 @@ namespace vatSysLauncher.Controllers
         private static void Start()
         {
             Launcher.SetCanvas("Updater");
+            Launcher.MainViewModel.UpdaterStatus = RunningStatus;
             ClearLog();
         }
 
@@ -65,18 +69,19 @@ namespace vatSysLauncher.Controllers
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                SetLog($"Error: {ex.Message}");
                 success = false;
             }
 
             // always recheck for updates afterwards, whether or not every command succeeded
-            await Refresh(commands);
+            await Refresh(commands, success);
 
             return success;
         }
 
-        private static async Task Refresh(List<string> commands)
+        private static async Task Refresh(List<string> commands, bool success)
         {
             CurrentCommands.Clear();
 
@@ -89,6 +94,13 @@ namespace vatSysLauncher.Controllers
             catch { }
 
             Launcher.GetChanges();
+
+            if (!success)
+            {
+                // stay on the updater screen so the user can see what went wrong
+                Launcher.MainViewModel.UpdaterStatus = FailedStatus;
+                return;
+            }
 
             var type = commands.Select(x => x.Split('|')).LastOrDefault(x => x.Length > 1)?[1];
 
@@ -128,11 +140,11 @@ namespace vatSysLauncher.Controllers
                 {
                     var profileOption = Launcher.ProfileOptions.FirstOrDefault(x => x.Title == split[2]);
 
-                    if (profileOption == null) return false;
+                    if (profileOption == null) return Fail($"Profile '{split[2]}' is not available from the profile server.");
 
                     var directory = Path.Combine(Launcher.Settings.ProfileDirectory, split[2]);
 
-                    if (Path.Exists(directory)) return false;
+                    if (Path.Exists(directory)) return Fail($"Profile '{split[2]}' is already installed at {directory}.");
 
                     success = await RunProfileInstall(profileOption);
 
@@ -145,7 +157,7 @@ namespace vatSysLauncher.Controllers
 
                     var pluginResponse = Launcher.PluginsAvailable.FirstOrDefault(x => x.Name == split[2]);
 
-                    if (pluginResponse == null) return false;
+                    if (pluginResponse == null) return Fail($"Plugin '{split[2]}' is not available from the plugin server.");
 
                     success = await RunPluginInstall(pluginResponse, split[3]);
                 }
@@ -157,11 +169,11 @@ namespace vatSysLauncher.Controllers
                 {
                     var profileOption = Launcher.ProfileOptions.FirstOrDefault(x => x.Title == split[2]);
 
-                    if (profileOption == null) return false;
+                    if (profileOption == null) return Fail($"Profile '{split[2]}' is not available from the profile server.");
 
                     var directory = Path.Combine(Launcher.Settings.ProfileDirectory, split[2]);
 
-                    if (!Path.Exists(directory)) return false;
+                    if (!Path.Exists(directory)) return Fail($"Profile '{split[2]}' is not installed at {directory}.");
 
                     // download first so a failed download doesn't leave the profile deleted
 
@@ -183,7 +195,7 @@ namespace vatSysLauncher.Controllers
 
                     var pluginResponse = Launcher.PluginsAvailable.FirstOrDefault(x => x.Name == split[2]);
 
-                    if (pluginResponse == null) return false;
+                    if (pluginResponse == null) return Fail($"Plugin '{split[2]}' is not available from the plugin server.");
 
                     // download first so a failed download doesn't leave the plugin deleted
 
@@ -204,6 +216,12 @@ namespace vatSysLauncher.Controllers
             CurrentCommands.Remove(command);
 
             return success;
+        }
+
+        private static bool Fail(string message)
+        {
+            SetLog($"Error: {message}");
+            return false;
         }
 
         private static bool RunDelete(string directory)
@@ -285,13 +303,21 @@ namespace vatSysLauncher.Controllers
 
             var updateResult = Utility.CreateDirectory(updateDirectory);
 
-            if (!updateResult.Success) return false;
+            if (!updateResult.Success)
+            {
+                Launcher.MainViewModel.UpdaterStatus = FailedStatus;
+                return false;
+            }
 
             // download file
 
             var downloadResult = await Utility.DownloadFile(url, "Launcher.exe", updateDirectory);
 
-            if (!downloadResult.Success) return false;
+            if (!downloadResult.Success)
+            {
+                Launcher.MainViewModel.UpdaterStatus = FailedStatus;
+                return false;
+            }
 
             // run file
             ProcessStartInfo processStartInfo = new(Path.Combine(updateDirectory, "Launcher.exe"));

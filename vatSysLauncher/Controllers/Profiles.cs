@@ -57,47 +57,68 @@ namespace vatSysLauncher.Controllers
 
             List<ProfilesResponse> available;
 
+            const string warningKey = "Profiles";
+
             try
             {
                 using var response = await Launcher.HttpClient.GetAsync(Launcher.ProfilesUrl);
 
-                if (!response.IsSuccessStatusCode) return profiles;
+                if (!response.IsSuccessStatusCode)
+                {
+                    Launcher.SetWarning(warningKey, $"Couldn't check for profile updates (server returned {(int)response.StatusCode}).");
+                    return profiles;
+                }
 
                 var responseString = await response.Content.ReadAsStringAsync();
 
                 available = JsonConvert.DeserializeObject<List<ProfilesResponse>>(responseString);
             }
-            catch
+            catch (Exception ex)
             {
                 // profile server unreachable (DNS, offline, timeout) or bad JSON - carry on with installed profiles only
+                Launcher.SetWarning(warningKey, $"Couldn't check for profile updates ({Launcher.Describe(ex)}).");
                 return profiles;
             }
 
-            if (available == null) return profiles;
-
-            foreach (var profile in available)
+            if (available == null)
             {
-                var profileOption = new ProfileOption(profile.name, profile.path);
-
-                var profileFile = $"{profile.path}/Profile.xml";
-
-                try
-                {
-                    using var profileResponse = await Launcher.HttpClient.GetAsync(profileFile);
-
-                    var contents = await profileResponse.Content.ReadAsStringAsync();
-
-                    profileOption.CurrentVersion = GetVersion(contents);
-                }
-                catch
-                {
-                    profileOption.CurrentVersion = "ERROR";
-                }
-
-                profiles.Add(profileOption);
+                Launcher.SetWarning(warningKey, "Couldn't check for profile updates (server sent an unexpected response).");
+                return profiles;
             }
 
+            // fetch each profile's version in parallel so a slow server costs one timeout, not one per profile
+            var results = await Task.WhenAll(available.Select(GetAvailableProfile));
+
+            profiles.AddRange(results);
+
+            var failed = results.Count(x => x.CurrentVersion == "ERROR");
+
+            Launcher.SetWarning(warningKey, failed == 0 ? null :
+                $"Couldn't check the latest version of {failed} profile{(failed == 1 ? "" : "s")}.");
+
             return profiles;
+        }
+
+        private static async Task<ProfileOption> GetAvailableProfile(ProfilesResponse profile)
+        {
+            var profileOption = new ProfileOption(profile.name, profile.path);
+
+            var profileFile = $"{profile.path}/Profile.xml";
+
+            try
+            {
+                using var profileResponse = await Launcher.HttpClient.GetAsync(profileFile);
+
+                var contents = await profileResponse.Content.ReadAsStringAsync();
+
+                profileOption.CurrentVersion = GetVersion(contents);
+            }
+            catch
+            {
+                profileOption.CurrentVersion = "ERROR";
+            }
+
+            return profileOption;
         }
 
         private static List<ProfileOption> GetInstalled()
@@ -105,6 +126,8 @@ namespace vatSysLauncher.Controllers
             var profiles = new List<ProfileOption>();
 
             if (Launcher.Settings == null || string.IsNullOrWhiteSpace(Launcher.Settings.ProfileDirectory)) return profiles;
+
+            if (!Directory.Exists(Launcher.Settings.ProfileDirectory)) return profiles;
 
             foreach (var directory in Directory.GetDirectories(Launcher.Settings.ProfileDirectory))
             {

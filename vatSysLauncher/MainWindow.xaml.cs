@@ -44,13 +44,14 @@ namespace vatSysManager
 
             Launcher.SetLoading(true);
 
-            await Utility.CheckVersion();
+            // each step is best-effort: a failure in one must never leave the launcher stuck on "Checking for updates..."
+            await TryStep("Launcher version check", Utility.CheckVersion);
 
-            await Profiles.Init();
+            await TryStep("Profile check", Profiles.Init);
 
-            await Plugins.Init();
+            await TryStep("Plugin check", Plugins.Init);
 
-            await Launcher.CheckForRestart();
+            await TryStep("Pending updates", Launcher.CheckForRestart);
 
             Launcher.SetLoading(false);
 
@@ -58,7 +59,23 @@ namespace vatSysManager
 
             Launcher.GetChanges();
 
-            Utility.DeleteDirectory(Launcher.WorkingDirectory);
+            try
+            {
+                Utility.DeleteDirectory(Launcher.WorkingDirectory);
+            }
+            catch { }
+        }
+
+        private static async Task TryStep(string name, Func<Task> step)
+        {
+            try
+            {
+                await step();
+            }
+            catch (Exception ex)
+            {
+                Launcher.SetWarning($"Startup: {name}", $"{name} failed: {ex.Message}");
+            }
         }
 
         private void SetupButton_Click(object sender, RoutedEventArgs e)

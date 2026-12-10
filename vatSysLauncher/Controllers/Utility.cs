@@ -400,19 +400,28 @@ namespace vatSysLauncher.Controllers
         {
             string content;
 
+            const string warningKey = "Launcher";
+
             try
             {
                 using var versionResponse = await Launcher.HttpClient.GetAsync(Launcher.VersionUrl);
 
-                if (!versionResponse.IsSuccessStatusCode) return;
+                if (!versionResponse.IsSuccessStatusCode)
+                {
+                    Launcher.SetWarning(warningKey, $"Couldn't check for launcher updates (server returned {(int)versionResponse.StatusCode}).");
+                    return;
+                }
 
                 content = await versionResponse.Content.ReadAsStringAsync();
             }
-            catch
+            catch (Exception ex)
             {
                 // version check is best-effort; don't block startup if GitHub is unreachable
+                Launcher.SetWarning(warningKey, $"Couldn't check for launcher updates ({Launcher.Describe(ex)}).");
                 return;
             }
+
+            Launcher.ClearWarning(warningKey);
 
             try
             {

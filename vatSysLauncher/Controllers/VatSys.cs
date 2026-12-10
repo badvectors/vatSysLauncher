@@ -40,9 +40,10 @@ namespace vatSysLauncher.Controllers
 
             if (vatsysProcesses.Length == 0 && Launcher.CurrentCanvas != "Init") return;
 
+            // vatSys has been closed - return to the home screen ready to launch
             Launcher.SetCanvas("Home");
 
-            Launcher.SetLoading(true);
+            Launcher.SetLoading(false);
         }
 
         public static async Task Launch()

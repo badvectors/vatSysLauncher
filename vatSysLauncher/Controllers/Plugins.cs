@@ -47,23 +47,36 @@ namespace vatSysLauncher.Controllers
 
             List<PluginResponse> pluginResponses;
 
+            const string warningKey = "Plugins";
+
             try
             {
                 using var response = await Launcher.HttpClient.GetAsync(Launcher.PluginsUrl);
 
-                if (!response.IsSuccessStatusCode) return plugins;
+                if (!response.IsSuccessStatusCode)
+                {
+                    Launcher.SetWarning(warningKey, $"Couldn't check for plugin updates (server returned {(int)response.StatusCode}).");
+                    return plugins;
+                }
 
                 var content = await response.Content.ReadAsStringAsync();
 
                 pluginResponses = JsonConvert.DeserializeObject<List<PluginResponse>>(content);
             }
-            catch
+            catch (Exception ex)
             {
                 // plugin server unreachable (DNS, offline, timeout) or bad JSON - carry on with no plugins
+                Launcher.SetWarning(warningKey, $"Couldn't check for plugin updates ({Launcher.Describe(ex)}).");
                 return plugins;
             }
 
-            if (pluginResponses == null) return plugins;
+            if (pluginResponses == null)
+            {
+                Launcher.SetWarning(warningKey, "Couldn't check for plugin updates (server sent an unexpected response).");
+                return plugins;
+            }
+
+            Launcher.ClearWarning(warningKey);
 
             foreach (var pluginResponse in pluginResponses)
             {
@@ -83,7 +96,11 @@ namespace vatSysLauncher.Controllers
                 string.IsNullOrWhiteSpace(Launcher.Settings.ProfileDirectory)) 
                 return plugins;
 
-            foreach (var directory in Directory.GetDirectories(Launcher.Settings.ProfileDirectory))
+            var profileDirectories = Directory.Exists(Launcher.Settings.ProfileDirectory)
+                ? Directory.GetDirectories(Launcher.Settings.ProfileDirectory)
+                : [];
+
+            foreach (var directory in profileDirectories)
             {
                 if (directory == Launcher.WorkingDirectory) continue;
 
