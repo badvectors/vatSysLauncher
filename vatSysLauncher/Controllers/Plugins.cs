@@ -172,6 +172,28 @@ namespace vatSysLauncher.Controllers
             return plugins;
         }
 
+        /// <summary>
+        /// True if the plugin's DLL is anywhere in the profile's Plugins folder, whatever folder it sits in
+        /// (profiles often ship plugins under their own folder names, e.g. "ATIS Plugin").
+        /// </summary>
+        public static bool IsInProfile(PluginResponse plugin, string profile)
+        {
+            if (string.IsNullOrWhiteSpace(plugin?.DllName) || string.IsNullOrWhiteSpace(Launcher.Settings?.ProfileDirectory)) return false;
+
+            var pluginsDirectory = Path.Combine(Launcher.Settings.ProfileDirectory, profile, "Plugins");
+
+            if (!Directory.Exists(pluginsDirectory)) return false;
+
+            try
+            {
+                return Directory.EnumerateFiles(pluginsDirectory, plugin.DllName, SearchOption.AllDirectories).Any();
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private static Version GetLocalVersion(string file)
         {
             var versionInfo = FileVersionInfo.GetVersionInfo(file);

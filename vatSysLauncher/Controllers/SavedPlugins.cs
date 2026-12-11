@@ -84,6 +84,11 @@ namespace vatSysLauncher.Controllers
 
             if (!Saved.TryGetValue(profile, out var plugins)) return;
 
+            // another copy (e.g. one the profile ships with) is still there, so the profile still has the plugin
+            var pluginResponse = Launcher.PluginsAvailable.FirstOrDefault(x => x.Name == pluginName);
+
+            if (pluginResponse != null && Plugins.IsInProfile(pluginResponse, profile)) return;
+
             plugins.RemoveAll(x => string.Equals(x, pluginName, StringComparison.OrdinalIgnoreCase));
 
             if (plugins.Count == 0) Saved.Remove(profile);

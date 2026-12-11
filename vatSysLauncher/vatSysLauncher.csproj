@@ -7,9 +7,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>icon.ico</ApplicationIcon>
-    <AssemblyVersion>1.29</AssemblyVersion>
-    <Version>1.29</Version>
-    <FileVersion>1.29</FileVersion>
+    <AssemblyVersion>1.30</AssemblyVersion>
+    <Version>1.30</Version>
+    <FileVersion>1.30</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>

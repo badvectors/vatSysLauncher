@@ -253,6 +253,8 @@ namespace vatSysLauncher.Controllers
                     continue;
                 }
 
+                if (Plugins.IsInProfile(pluginResponse, profile)) continue;
+
                 var installTo = Path.Combine(Launcher.Settings.ProfileDirectory, profile, "Plugins", pluginResponse.DirectoryName);
 
                 SetLog($"Restoring plugin '{pluginName}' to {profile}.");
