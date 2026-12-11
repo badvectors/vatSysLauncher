@@ -51,6 +51,8 @@ namespace vatSysManager
 
             await TryStep("Plugin check", Plugins.Init);
 
+            await TryStep("Saved plugins", SavedPlugins.Init);
+
             await TryStep("Pending updates", Launcher.CheckForRestart);
 
             Launcher.SetLoading(false);

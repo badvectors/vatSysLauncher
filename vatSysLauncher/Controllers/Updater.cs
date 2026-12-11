@@ -132,6 +132,8 @@ namespace vatSysLauncher.Controllers
                     success = RunDelete(split[3]);
 
                     if (!success) return false;
+
+                    SavedPlugins.Removed(split[2], split[3]);
                 }
             }
             else if (split[0] == "Install")
@@ -149,6 +151,8 @@ namespace vatSysLauncher.Controllers
                     success = await RunProfileInstall(profileOption);
 
                     if (!success) return false;
+
+                    success = await RestorePlugins(profileOption.Title);
                 }
                 else if (split[1] == "Plugin")
                 {
@@ -160,6 +164,8 @@ namespace vatSysLauncher.Controllers
                     if (pluginResponse == null) return Fail($"Plugin '{split[2]}' is not available from the plugin server.");
 
                     success = await RunPluginInstall(pluginResponse, split[3]);
+
+                    if (success) SavedPlugins.Added(pluginResponse.Name, split[3]);
                 }
 
             }
@@ -188,6 +194,8 @@ namespace vatSysLauncher.Controllers
                     success = RunExtract(directory);
 
                     if (!success) return false;
+
+                    success = await RestorePlugins(profileOption.Title);
                 }
                 else if (split[1] == "Plugin")
                 {
@@ -214,6 +222,47 @@ namespace vatSysLauncher.Controllers
             }
 
             CurrentCommands.Remove(command);
+
+            return success;
+        }
+
+        /// <summary>
+        /// Reinstalls the plugins saved for a profile after it has been installed or upgraded.
+        /// Keeps going past a failed plugin so one bad download doesn't stop the rest.
+        /// </summary>
+        private static async Task<bool> RestorePlugins(string profile)
+        {
+            var saved = SavedPlugins.Get(profile);
+
+            var success = true;
+
+            foreach (var pluginName in saved)
+            {
+                var pluginResponse = Launcher.PluginsAvailable.FirstOrDefault(x => x.Name == pluginName);
+
+                if (pluginResponse == null)
+                {
+                    SetLog($"Error: could not restore plugin '{pluginName}' to {profile} as it is not available from the plugin server.");
+                    success = false;
+                    continue;
+                }
+
+                if (pluginResponse.Remove)
+                {
+                    SetLog($"Skipped plugin '{pluginName}' for {profile} as it has been withdrawn.");
+                    continue;
+                }
+
+                var installTo = Path.Combine(Launcher.Settings.ProfileDirectory, profile, "Plugins", pluginResponse.DirectoryName);
+
+                SetLog($"Restoring plugin '{pluginName}' to {profile}.");
+
+                if (!await RunPluginInstall(pluginResponse, installTo))
+                {
+                    SetLog($"Error: could not restore plugin '{pluginName}' to {profile}.");
+                    success = false;
+                }
+            }
 
             return success;
         }
